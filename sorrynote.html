@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Love Rain with Animated Emojis</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: radial-gradient(circle at center, #ffb6c1, #ff758c, #ff7eb3);
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+  }
+
+  /* Full-screen container for rain and hearts */
+  #rainContainer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .rain, .heart {
+    position: absolute;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .rain {
+    width: 2px;
+    height: 15px;
+    background: rgba(255,255,255,0.6);
+    animation-name: fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    border-radius: 50%;
+  }
+
+  .heart {
+    font-size: 1.2rem;
+    color: rgba(255,0,102,0.8);
+    animation-name: fallHeart;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-20px); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(110vh); opacity: 0; }
+  }
+
+  @keyframes fallHeart {
+    0% { transform: translateY(-30px) rotate(0deg); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  #display {
+    position: relative;
+    z-index: 2;
+    font-size: 2em;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    min-height: 3em;
+    pointer-events: none;
+  }
+
+  .word {
+    display: inline-block;
+    opacity: 0;
+    transition: all 0.6s ease;
+  }
+
+  .word.show {
+    opacity: 1;
+  }
+
+  .letter {
+    background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet);
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: rainbowShift 3s linear infinite;
+    background-size: 400%;
+  }
+
+  @keyframes rainbowShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+  }
+
+  /* Animated emoji effects */
+  #sadEmoji, #sorry {
+    font-size: 4em;
+    margin-top: 40px;
+    opacity: 0;
+    display: none;
+    z-index: 2;
+  }
+
+  .emojiBounce {
+    animation: bounce 1s ease forwards;
+  }
+
+  @keyframes bounce {
+    0% { transform: translateY(-50px); opacity: 0; }
+    50% { transform: translateY(0px); opacity: 1; }
+    70% { transform: translateY(-20px); }
+    100% { transform: translateY(0); }
+  }
+
+  .emojiFloat {
+    animation: float 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-10px); }
+  }
+
+  button {
+    margin-top: 25px;
+    padding: 12px 25px;
+    font-size: 1.1em;
+    background-color: #ff3366;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    z-index: 2;
+    position: relative;
+  }
+
+  button:hover {
+    background-color: #d22f58;
+  }
+</style>
+</head>
+<body>
+
+<div id="rainContainer"></div>
+<div id="display"></div>
+<button onclick="startReading()">Play 💞</button>
+<div id="sadEmoji">😢</div>
+<div id="sorry">🥺</div>
+
+<script>
+const display = document.getElementById("display");
+const sadEmoji = document.getElementById("sadEmoji");
+const sorry = document.getElementById("sorry");
+const rainContainer = document.getElementById("rainContainer");
+
+const text = "Oye nanna nenu kavalani chupiyaledu kopam lo petina I am very sorry. Please ela cheyaku. Naku ah meaning asal ki telvadu nanna please understand me kada. Sorry oye I am really sorry please talk to me kada.";
+const words = text.split(" ");
+
+let femaleVoice = null;
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  femaleVoice = voices.find(v=> /female/i.test(v.name)) || voices.find(v=> /en-IN/i.test(v.lang)) || voices[0];
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function createRainbowWord(word) {
+  const span = document.createElement("span");
+  span.classList.add("word");
+  for (let letter of word) {
+    const letterSpan = document.createElement("span");
+    letterSpan.classList.add("letter");
+    letterSpan.textContent = letter;
+    span.appendChild(letterSpan);
+  }
+  return span;
+}
+
+function speakWord(word) {
+  return new Promise(resolve => {
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.voice = femaleVoice;
+    utterance.lang = femaleVoice?.lang || "en-IN";
+    utterance.rate = 0.9;
+    utterance.pitch = 1.2;
+    utterance.onend = resolve;
+    speechSynthesis.speak(utterance);
+  });
+}
+
+// Create continuous full-screen rain + hearts
+function createRainParticles(count) {
+  for (let i = 0; i < count; i++) {
+    const rain = document.createElement("div");
+    rain.classList.add("rain");
+    rain.style.left = Math.random() * 100 + "vw";
+    rain.style.height = 10 + Math.random() * 20 + "px";
+    rain.style.animationDuration = 2 + Math.random() * 3 + "s";
+    rain.style.opacity = Math.random() * 0.6 + 0.3;
+    rainContainer.appendChild(rain);
+  }
+
+  for (let i = 0; i < count/3; i++) {
+    const heart = document.createElement("div");
+    heart.classList.add("heart");
+    heart.innerHTML = "❤";
+    heart.style.left = Math.random() * 100 + "vw";
+    heart.style.fontSize = 1 + Math.random() * 1.5 + "rem";
+    heart.style.animationDuration = 4 + Math.random() * 4 + "s";
+    heart.style.opacity = 0.7 + Math.random() * 0.3;
+    rainContainer.appendChild(heart);
+  }
+}
+createRainParticles(150);
+
+async function startReading() {
+  speechSynthesis.cancel();
+  display.innerHTML = "";
+  sadEmoji.style.display = "none";
+  sorry.style.display = "none";
+  sadEmoji.classList.remove("emojiCry","emojiFloat");
+  sorry.classList.remove("emojiSad","emojiFloat");
+
+  for (let i = 0; i < words.length; i++) {
+    const rainbowWord = createRainbowWord(words[i]);
+    display.appendChild(rainbowWord);
+    setTimeout(()=>rainbowWord.classList.add("show"),100);
+    await speakWord(words[i]);
+  }
+
+  // Show animated emojis
+  sadEmoji.style.display = "block";
+  sadEmoji.classList.add("emojiCry","emojiFloat");
+  setTimeout(()=>sadEmoji.style.opacity=1,300);
+
+  sorry.style.display = "block";
+  sorry.classList.add("emojisad","emojiFloat");
+  setTimeout(()=>sorry.style.opacity=1,300);
+}
+</script>
+</body>
+</html>
